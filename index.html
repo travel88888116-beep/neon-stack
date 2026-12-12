@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090b14" />
+  <title>NEON STACK — Jeu d'Arcade Rapide</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --bg: #090b14;
+      --surface: rgba(18, 22, 38, 0.88);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f4f7ff;
+      --muted: #98a2c2;
+      --accent: #00f5d4;
+      --accent2: #ff2a85;
+      --gold: #ffd166;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 15%, #161c36 0%, var(--bg) 72%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      min-height: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 12px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Zone pub 1 : haut de page */
+    .ad-slot {
+      width: 100%;
+      min-height: 62px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px dashed rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 14px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      font-size: 17px;
+      background: linear-gradient(90deg, var(--accent), #4cc9f0, var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .controls-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      color: #071015;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 15px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .stat-value.accent {
+      color: var(--accent);
+    }
+
+    .stat-value.gold {
+      color: var(--gold);
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      height: 430px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+      background: #0b0e1a;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 11, 20, 0.82);
+      backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      gap: 12px;
+      z-index: 5;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay h2 {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 800;
+    }
+
+    .overlay p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+      max-width: 340px;
+      line-height: 1.45;
+    }
+
+    .btn-primary {
+      border: none;
+      border-radius: 14px;
+      padding: 13px 24px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #071015;
+      background: linear-gradient(135deg, var(--accent), #4cc9f0);
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 245, 212, 0.28);
+    }
+
+    .btn-secondary {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.06);
+      cursor: pointer;
+    }
+
+    .actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .toast {
+      font-size: 12px;
+      color: var(--accent);
+      min-height: 16px;
+      font-weight: 600;
+    }
+
+    .info-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .info-card h3 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 0;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 460px;
+      max-height: 80vh;
+      overflow-y: auto;
+      background: #121729;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .modal-box h3 {
+      margin-top: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- EMPLACEMENT PUBLICITAIRE 1 : HAUT DE PAGE -->
+    <div id="ad-slot-top" class="ad-slot" aria-label="Emplacement publicitaire supérieur">
+      <!-- Collez ici le code script de bannière de votre régie publicitaire (ex: 320x50 ou 728x90) -->
+      <span>Espace publicitaire #1 — Prêt pour votre script de régie</span>
+    </div>
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-title">NEON STACK</span>
+        <span class="brand-sub">Précision &amp; combos en 1 clic</span>
+      </div>
+      <div class="controls-top">
+        <div class="mode-switch" role="group" aria-label="Mode de jeu">
+          <button id="modeClassic" class="mode-btn active" type="button">Classique</button>
+          <button id="modeImpossible" class="mode-btn" type="button">Impossible</button>
+        </div>
+        <button id="soundBtn" class="icon-btn" type="button" title="Activer/Couper le son" aria-label="Activer ou couper le son">🔊</button>
+      </div>
+    </header>
+
+    <section class="stats-bar" aria-label="Statistiques de jeu">
+      <div class="stat-card">
+        <div class="stat-label">Score</div>
+        <div id="scoreVal" class="stat-value accent">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Combo</div>
+        <div id="comboVal" class="stat-value">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Record</div>
+        <div id="bestVal" class="stat-value gold">0</div>
+      </div>
+    </section>
+
+    <main class="stage-wrap">
+      <canvas id="gameCanvas" width="480" height="430"></canvas>
+
+      <!-- Écran d'accueil -->
+      <div id="startOverlay" class="overlay">
+        <h2>Prêt à empiler ?</h2>
+        <p>Touchez l'écran ou appuyez sur <strong>Espace</strong> au bon moment pour aligner chaque bloc. 3 alignements parfaits de suite élargissent votre bloc !</p>
+        <button id="startBtn" class="btn-primary" type="button">Jouer maintenant</button>
+        <button id="shareStartBtn" class="btn-secondary" type="button">Défier un ami</button>
+        <div id="startToast" class="toast"></div>
+      </div>
+
+      <!-- Écran Game Over + EMPLACEMENT PUBLICITAIRE 2 -->
+      <div id="gameoverOverlay" class="overlay hidden">
+        <h2>Partie terminée</h2>
+        <p id="finalSummary">Score : 0 — Record : 0</p>
+
+        <!-- EMPLACEMENT PUBLICITAIRE 2 : FIN DE PARTIE -->
+        <div id="ad-slot-gameover" class="ad-slot" aria-label="Emplacement publicitaire fin de partie">
+          <!-- Collez ici le code script de bannière de fin de partie (ex: 300x250) -->
+          <span>Espace publicitaire #2 — Fin de partie</span>
+        </div>
+
+        <div class="actions-row">
+          <button id="retryBtn" class="btn-primary" type="button">Rejouer</button>
+          <button id="shareEndBtn" class="btn-secondary" type="button">Partager mon score</button>
+        </div>
+        <div id="endToast" class="toast"></div>
+      </div>
+    </main>
+
+    <section class="info-card">
+      <h3>Comment battre le record ?</h3>
+      Enchaînez des alignements précis pour faire grimper votre <strong>Combo</strong> et récupérer de la largeur de bloc. Le mode <strong>Impossible</strong> démarre avec un mouvement plus rapide dès le premier bloc.
+    </section>
+
+    <footer class="footer-links">
+      <span>© <span id="yearSpan">2026</span> NEON STACK</span>
+      <button id="privacyBtn" class="link-btn" type="button">Politique de confidentialité</button>
+    </footer>
+  </div>
+
+  <!-- Modale Politique de confidentialité -->
+  <div id="privacyModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
+    <div class="modal-box">
+      <h3 id="privacyTitle">Politique de confidentialité</h3>
+      <p><strong>NEON STACK</strong> fonctionne directement dans votre navigateur. Votre meilleur score et vos préférences (mode de jeu, état du son) sont enregistrés localement sur votre appareil via <code>localStorage</code>.</p>
+      <p>Si vous intégrez une régie publicitaire tierce dans les emplacements prévus, celle-ci peut utiliser des cookies ou identifiants publicitaires conformément à sa propre politique de confidentialité.</p>
+      <button id="closePrivacyBtn" class="btn-secondary" type="button">Fermer</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const scoreEl = document.getElementById("scoreVal");
+      const comboEl = document.getElementById("comboVal");
+      const bestEl = document.getElementById("bestVal");
+
+      const startOverlay = document.getElementById("startOverlay");
+      const gameoverOverlay = document.getElementById("gameoverOverlay");
+      const finalSummary = document.getElementById("finalSummary");
+
+      const startBtn = document.getElementById("startBtn");
+      const retryBtn = document.getElementById("retryBtn");
+      const shareStartBtn = document.getElementById("shareStartBtn");
+      const shareEndBtn = document.getElementById("shareEndBtn");
+      const startToast = document.getElementById("startToast");
+      const endToast = document.getElementById("endToast");
+
+      const modeClassicBtn = document.getElementById("modeClassic");
+      const modeImpossibleBtn = document.getElementById("modeImpossible");
+      const soundBtn = document.getElementById("soundBtn");
+
+      const privacyBtn = document.getElementById("privacyBtn");
+      const privacyModal = document.getElementById("privacyModal");
+      const closePrivacyBtn = document.getElementById("closePrivacyBtn");
+      document.getElementById("yearSpan").textContent = String(new Date().getFullYear());
+
+      const STORAGE_KEYS = {
+        bestClassic: "neon_stack_best_classic_v1",
+        bestImpossible: "neon_stack_best_impossible_v1",
+        sound: "neon_stack_sound_v1",
+        mode: "neon_stack_mode_v1"
+      };
+
+      let mode = localStorage.getItem(STORAGE_KEYS.mode) === "impossible" ? "impossible" : "classic";
+      let soundEnabled = localStorage.getItem(STORAGE_KEYS.sound) !== "off";
+      let audioCtx = null;
+
+      function getBestForMode(m) {
+        const key = m === "impossible" ? STORAGE_KEYS.bestImpossible : STORAGE_KEYS.bestClassic;
+        return parseInt(localStorage.getItem(key) || "0", 10) || 0;
+      }
+
+      function setBestForMode(m, val) {
+        const key = m === "impossible" ? STORAGE_KEYS.bestImpossible : STORAGE_KEYS.bestClassic;
+        localStorage.setItem(key, String(val));
+      }
+
+      function playTone(freq, duration = 0.09, type = "triangle", gainPeak = 0.12) {
+        if (!soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (!audioCtx) return;
+          if (audioCtx.state === "suspended") audioCtx.resume();
+
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+          gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(gainPeak, audioCtx.currentTime + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration + 0.02);
+        } catch (_) {}
+      }
+
+      function syncUI() {
+        modeClassicBtn.classList.toggle("active", mode === "classic");
+        modeImpossibleBtn.classList.toggle("active", mode === "impossible");
+        soundBtn.textContent = soundEnabled ? "🔊" : "🔇";
+        bestEl.textContent = String(getBestForMode(mode));
+      }
+
+      // Dimensions internes du canvas
+      const W = canvas.width;
+      const H = canvas.height;
+      const BLOCK_H = 24;
+      const PERFECT_TOLERANCE = 6;
+
+      let state = "idle"; // "idle" | "playing" | "gameover"
+      let score = 0;
+      let combo = 0;
+      let stack = [];
+      let active = null;
+      let fallingPieces = [];
+      let cameraOffsetY = 0;
+      let targetCameraY = 0;
+      let lastTime = 0;
+
+      function colorForLevel(level) {
+        const hue = (level * 22 + (mode === "impossible" ? 310 : 165)) % 360;
+        return `hsl(${hue}, 90%, 58%)`;
+      }
+
+      function resetGame() {
+        score = 0;
+        combo = 0;
+        cameraOffsetY = 0;
+        targetCameraY = 0;
+        fallingPieces = [];
+        stack = [];
+
+        const baseWidth = mode === "impossible" ? 190 : 220;
+        const baseX = (W - baseWidth) / 2;
+        const baseY = H - 54;
+
+        stack.push({
+          x: baseX,
+          y: baseY,
+          w: baseWidth,
+          h: BLOCK_H,
+          color: colorForLevel(0)
+        });
+
+        spawnNextBlock();
+        scoreEl.textContent = "0";
+        comboEl.textContent = "0";
+        bestEl.textContent = String(getBestForMode(mode));
+      }
+
+      function spawnNextBlock() {
+        const top = stack[stack.length - 1];
+        const level = stack.length;
+        const newY = top.y - BLOCK_H;
+        const fromLeft = level % 2 === 0;
+        const startX = fromLeft ? -top.w + 16 : W - 16;
+        const dir = fromLeft ? 1 : -1;
+
+        const baseSpeed = mode === "impossible" ? 255 : 165;
+        const speedInc = mode === "impossible" ? 9.5 : 6.2;
+        const speed = Math.min(540, baseSpeed + (level - 1) * speedInc);
+
+        active = {
+          x: startX,
+          y: newY,
+          w: top.w,
+          h: BLOCK_H,
+          dir,
+          speed,
+          color: colorForLevel(level)
+        };
+      }
+
+      function startGame() {
+        startOverlay.classList.add("hidden");
+        gameoverOverlay.classList.add("hidden");
+        startToast.textContent = "";
+        endToast.textContent = "";
+        resetGame();
+        state = "playing";
+        playTone(440, 0.08, "sine", 0.1);
+      }
+
+      function triggerGameOver() {
+        state = "gameover";
+        playTone(170, 0.22, "sawtooth", 0.11);
+
+        if (active) {
+          fallingPieces.push({
+            x: active.x,
+            y: active.y,
+            w: active.w,
+            h: active.h,
+            vx: active.dir * 65,
+            vy: 40,
+            color: active.color,
+            alpha: 1
+          });
+          active = null;
+        }
+
+        const prevBest = getBestForMode(mode);
+        if (score > prevBest) {
+          setBestForMode(mode, score);
+        }
+        const bestNow = getBestForMode(mode);
+        bestEl.textContent = String(bestNow);
+
+        const modeLabel = mode === "impossible" ? "Impossible" : "Classique";
+        finalSummary.textContent = `Mode ${modeLabel} — Score : ${score} | Record : ${bestNow}`;
+        gameoverOverlay.classList.remove("hidden");
+      }
+
+      function placeActiveBlock() {
+        if (state !== "playing" || !active) return;
+
+        const top = stack[stack.length - 1];
+        const delta = active.x - top.x;
+        const absDelta = Math.abs(delta);
+
+        // Pas de chevauchement : raté total
+        if (absDelta >= top.w) {
+          triggerGameOver();
+          return;
+        }
+
+        // Alignement parfait
+        if (absDelta <= PERFECT_TOLERANCE) {
+          combo += 1;
+          score += 1 + Math.floor(combo / 3);
+
+          let finalW = top.w;
+          let finalX = top.x;
+
+          // Tous les 3 alignements parfaits : élargit légèrement le bloc
+          if (combo > 0 && combo % 3 === 0) {
+            finalW = Math.min(mode === "impossible" ? 190 : 220, top.w + 18);
+            finalX = Math.max(24, Math.min(W - 24 - finalW, top.x - (finalW - top.w) / 2));
+          }
+
+          stack.push({
+            x: finalX,
+            y: active.y,
+            w: finalW,
+            h: BLOCK_H,
+            color: active.color
+          });
+
+          const pitch = Math.min(1100, 520 + combo * 35);
+          playTone(pitch, 0.085, "triangle", 0.13);
+        } else {
+          // Découpe du surplus
+          combo = 0;
+          score += 1;
+
+          const overlapW = top.w - absDelta;
+          const placedX = delta > 0 ? active.x : top.x;
+
+          stack.push({
+            x: placedX,
+            y: active.y,
+            w: overlapW,
+            h: BLOCK_H,
+            color: active.color
+          });
+
+          // Morceau coupé qui tombe
+          const cutW = absDelta;
+          const cutX = delta > 0 ? placedX + overlapW : active.x;
+          fallingPieces.push({
+            x: cutX,
+            y: active.y,
+            w: cutW,
+            h: BLOCK_H,
+            vx: delta > 0 ? 75 : -75,
+            vy: 20,
+            color: active.color,
+            alpha: 1
+          });
+
+          playTone(340, 0.075, "sine", 0.11);
+        }
+
+        scoreEl.textContent = String(score);
+        comboEl.textContent = String(combo);
+
+        // Faire défiler la caméra vers le haut quand la pile monte
+        const desiredTopScreenY = 175;
+        const currentTopWorldY = stack[stack.length - 1].y;
+        const projectedScreenY = currentTopWorldY + targetCameraY;
+        if (projectedScreenY < desiredTopScreenY) {
+          targetCameraY += desiredTopScreenY - projectedScreenY;
+        }
+
+        spawnNextBlock();
+      }
+
+      function update(dt) {
+        cameraOffsetY += (targetCameraY - cameraOffsetY) * Math.min(1, dt * 10);
+
+        if (state === "playing" && active) {
+          active.x += active.dir * active.speed * dt;
+          const minX = 16;
+          const maxX = W - 16 - active.w;
+          if (active.x <= minX) {
+            active.x = minX;
+            active.dir = 1;
+          } else if (active.x >= maxX) {
+            active.x = maxX;
+            active.dir = -1;
+          }
+        }
+
+        for (let i = fallingPieces.length - 1; i >= 0; i--) {
+          const p = fallingPieces[i];
+          p.x += p.vx * dt;
+          p.vy += 520 * dt;
+          p.y += p.vy * dt;
+          p.alpha -= dt * 1.4;
+          if (p.alpha <= 0 || p.y - cameraOffsetY > H + 80) {
+            fallingPieces.splice(i, 1);
+          }
+        }
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+
+        // Grille subtile d'arrière-plan
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.035)";
+        ctx.lineWidth = 1;
+        const gridSize = 32;
+        const offsetGrid = (cameraOffsetY % gridSize + gridSize) % gridSize;
+        for (let x = 0; x <= W; x += gridSize) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, H);
+          ctx.stroke();
+        }
+        for (let y = offsetGrid; y <= H; y += gridSize) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(W, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(0, cameraOffsetY);
+
+        // Blocs empilés visibles
+        for (let i = 0; i < stack.length; i++) {
+          const b = stack[i];
+          if (b.y + cameraOffsetY < -60 || b.y + cameraOffsetY > H + 60) continue;
+          ctx.fillStyle = b.color;
+          ctx.fillRect(b.x, b.y, b.w, b.h - 2);
+          ctx.fillStyle = "rgba(255,255,255,0.18)";
+          ctx.fillRect(b.x, b.y, b.w, 4);
+        }
+
+        // Bloc actif
+        if (active) {
+          ctx.fillStyle = active.color;
+          ctx.shadowColor = active.color;
+          ctx.shadowBlur = 14;
+          ctx.fillRect(active.x, active.y, active.w, active.h - 2);
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "rgba(255,255,255,0.28)";
+          ctx.fillRect(active.x, active.y, active.w, 4);
+        }
+
+        // Morceaux qui tombent
+        for (const p of fallingPieces) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x, p.y, p.w, p.h - 2);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function loop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+        lastTime = timestamp;
+
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      // Événements de jeu
+      canvas.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        if (state === "playing") {
+          placeActiveBlock();
+        }
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space" || e.key === " ") {
+          if (privacyModal.classList.contains("open")) return;
+          e.preventDefault();
+          if (state === "playing") {
+            placeActiveBlock();
+          } else if (state === "idle") {
+            startGame();
+          } else if (state === "gameover") {
+            startGame();
+          }
+        }
+      });
+
+      startBtn.addEventListener("click", startGame);
+      retryBtn.addEventListener("click", startGame);
+
+      function switchMode(newMode) {
+        if (mode === newMode) return;
+        mode = newMode;
+        localStorage.setItem(STORAGE_KEYS.mode, mode);
+        syncUI();
+        if (state !== "idle") {
+          startGame();
+        }
+      }
+
+      modeClassicBtn.addEventListener("click", () => switchMode("classic"));
+      modeImpossibleBtn.addEventListener("click", () => switchMode("impossible"));
+
+      soundBtn.addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        localStorage.setItem(STORAGE_KEYS.sound, soundEnabled ? "on" : "off");
+        syncUI();
+        if (soundEnabled) playTone(660, 0.07, "sine", 0.09);
+      });
+
+      async function shareChallenge(targetToast) {
+        const bestNow = getBestForMode(mode);
+        const text = score > 0
+          ? `J'ai fait ${score} pts (Record : ${bestNow}) sur NEON STACK ! Tu fais mieux ? ${window.location.href}`
+          : `Essaie de battre mon record (${bestNow} pts) sur NEON STACK : ${window.location.href}`;
+
+        try {
+          if (navigator.share) {
+            await navigator.share({ title: "NEON STACK", text });
+            targetToast.textContent = "Défi partagé !";
+            return;
+          }
+        } catch (_) {}
+
+        try {
+          await navigator.clipboard.writeText(text);
+          targetToast.textContent = "Message de défi copié dans le presse-papiers !";
+        } catch (_) {
+          targetToast.textContent = text;
+        }
+      }
+
+      shareStartBtn.addEventListener("click", () => shareChallenge(startToast));
+      shareEndBtn.addEventListener("click", () => shareChallenge(endToast));
+
+      privacyBtn.addEventListener("click", () => privacyModal.classList.add("open"));
+      closePrivacyBtn.addEventListener("click", () => privacyModal.classList.remove("open"));
+      privacyModal.addEventListener("click", (e) => {
+        if (e.target === privacyModal) privacyModal.classList.remove("open");
+      });
+
+      // Enregistrement Service Worker sécurisé si disponible
+      if ("serviceWorker" in navigator && window.location.protocol === "https:") {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+
+      syncUI();
+      resetGame();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
